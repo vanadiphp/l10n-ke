@@ -15,6 +15,10 @@ use Vanadi\Account\Models\Tax;
 use Vanadi\Account\Models\TaxGroup;
 use Vanadi\L10nKe\Models\Branch;
 
+/**
+ * Kenya CoA + eTIMS tax types A–E (KRA OSCU):
+ * A exempt 0% · B standard 16% · C zero-rated 0% · D non-VAT 0% · E reduced 8%.
+ */
 final class KeChartTemplate implements ChartTemplate
 {
     public function code(): string
@@ -47,24 +51,23 @@ final class KeChartTemplate implements ChartTemplate
             'name' => 'Kenya VAT',
         ]);
 
-        $saleA = $this->tax($company, $group, 'VAT 16% (A)', '16', 'A', $vatOutput, $vatOutput);
-        $this->tax($company, $group, 'VAT 0% Zero-rated (B)', '0', 'B', $vatOutput, $vatOutput);
-        $this->tax($company, $group, 'Exempt (C)', '0', 'C', $vatOutput, $vatOutput);
+        $this->tax($company, $group, 'Exempt (A)', '0', 'A', $vatOutput, $vatOutput);
+        $saleB = $this->tax($company, $group, 'VAT 16% (B)', '16', 'B', $vatOutput, $vatOutput);
+        $this->tax($company, $group, 'Zero-rated (C)', '0', 'C', $vatOutput, $vatOutput);
         $this->tax($company, $group, 'Non-VAT (D)', '0', 'D', $vatOutput, $vatOutput);
         $this->tax($company, $group, 'VAT 8% (E)', '8', 'E', $vatOutput, $vatOutput);
 
-        // Purchase-side mirror for input VAT (type_tax_use purchase)
-        $purchaseA = Tax::query()->create([
+        $purchaseB = Tax::query()->create([
             'company_id' => $company->id,
             'tax_group_id' => $group->id,
-            'name' => 'VAT 16% Input (A)',
+            'name' => 'VAT 16% Input (B)',
             'amount_type' => TaxAmountType::Percent,
             'amount' => '16',
             'price_include' => false,
             'type_tax_use' => 'purchase',
             'invoice_account_id' => $vatInput->id,
             'refund_account_id' => $vatInput->id,
-            'external_code' => 'A',
+            'external_code' => 'B',
         ]);
 
         Journal::query()->create([
@@ -122,8 +125,8 @@ final class KeChartTemplate implements ChartTemplate
             'account_payable_id' => $payable->id,
             'income_account_id' => $income->id,
             'expense_account_id' => $expense->id,
-            'default_sale_tax_id' => $saleA->id,
-            'default_purchase_tax_id' => $purchaseA->id,
+            'default_sale_tax_id' => $saleB->id,
+            'default_purchase_tax_id' => $purchaseB->id,
             'etims_branch_id' => $hqBranch,
         ])->save();
     }

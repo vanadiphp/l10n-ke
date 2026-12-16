@@ -41,7 +41,7 @@ it('installs kenya chart with VAT A–E and headquarters branch', function (): v
         ->and($hq->etims_bhf_id)->toBe('00');
 });
 
-it('posts a KES invoice using VAT A from the kenya chart', function (): void {
+it('posts a KES invoice using VAT B (16%) from the kenya chart', function (): void {
     $company = Company::query()->create([
         'name' => 'Nairobi Traders',
         'currency' => 'KES',
@@ -78,5 +78,23 @@ it('posts a KES invoice using VAT A from the kenya chart', function (): void {
     );
 
     expect(Money::equals((string) $posted->amount_total, '1160'))->toBeTrue()
-        ->and($company->defaultSaleTax?->external_code)->toBe('A');
+        ->and($company->defaultSaleTax?->external_code)->toBe('B')
+        ->and(Money::equals((string) $company->defaultSaleTax->amount, '16'))->toBeTrue();
+});
+
+it('maps sale tax rates to KRA A–E codes', function (): void {
+    $company = Company::query()->create(['name' => 'Nairobi Traders', 'currency' => 'KES']);
+    app(ChartInstaller::class)->install($company, 'ke');
+
+    $byCode = Tax::query()
+        ->where('company_id', $company->id)
+        ->where('type_tax_use', 'sale')
+        ->get()
+        ->keyBy('external_code');
+
+    expect(Money::equals((string) $byCode['A']->amount, '0'))->toBeTrue()
+        ->and(Money::equals((string) $byCode['B']->amount, '16'))->toBeTrue()
+        ->and(Money::equals((string) $byCode['C']->amount, '0'))->toBeTrue()
+        ->and(Money::equals((string) $byCode['D']->amount, '0'))->toBeTrue()
+        ->and(Money::equals((string) $byCode['E']->amount, '8'))->toBeTrue();
 });
