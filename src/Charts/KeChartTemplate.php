@@ -54,7 +54,7 @@ final class KeChartTemplate implements ChartTemplate
         $this->tax($company, $group, 'VAT 8% (E)', '8', 'E', $vatOutput, $vatOutput);
 
         // Purchase-side mirror for input VAT (type_tax_use purchase)
-        Tax::query()->create([
+        $purchaseA = Tax::query()->create([
             'company_id' => $company->id,
             'tax_group_id' => $group->id,
             'name' => 'VAT 16% Input (A)',
@@ -123,6 +123,7 @@ final class KeChartTemplate implements ChartTemplate
             'income_account_id' => $income->id,
             'expense_account_id' => $expense->id,
             'default_sale_tax_id' => $saleA->id,
+            'default_purchase_tax_id' => $purchaseA->id,
             'etims_branch_id' => $hqBranch,
         ])->save();
     }
