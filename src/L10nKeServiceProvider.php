@@ -16,7 +16,8 @@ class L10nKeServiceProvider extends PackageServiceProvider
         $package
             ->name('vanadi-l10n-ke')
             ->hasConfigFile('vanadi-l10n-ke')
-            ->discoversMigrations();
+            ->discoversMigrations()
+            ->runsMigrations();
     }
 
     public function packageBooted(): void

@@ -9,7 +9,6 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -39,7 +38,6 @@ class BranchResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('company_id')->relationship('company', 'name')->required()->searchable()->preload(),
             TextInput::make('name')->required()->maxLength(255),
             TextInput::make('etims_bhf_id')->label('bhfId')->required()->maxLength(8)->default('00'),
             Toggle::make('is_headquarters')->label('Headquarters')->default(false),
@@ -51,7 +49,6 @@ class BranchResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')->searchable()->sortable()->weight('medium'),
-                TextColumn::make('company.name'),
                 TextColumn::make('etims_bhf_id')->label('bhfId')->badge(),
                 IconColumn::make('is_headquarters')->boolean()->label('HQ'),
             ])
