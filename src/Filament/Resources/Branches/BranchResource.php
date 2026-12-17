@@ -18,6 +18,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use UnitEnum;
+use Vanadi\Filament\Support\NavigationGate;
 use Vanadi\L10nKe\Filament\Resources\Branches\Pages\CreateBranch;
 use Vanadi\L10nKe\Filament\Resources\Branches\Pages\EditBranch;
 use Vanadi\L10nKe\Filament\Resources\Branches\Pages\ListBranches;
@@ -34,6 +35,26 @@ class BranchResource extends Resource
     protected static ?int $navigationSort = 1;
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        if (class_exists(NavigationGate::class)
+            && ! NavigationGate::allows('l10n-ke')) {
+            return false;
+        }
+
+        return parent::shouldRegisterNavigation();
+    }
+
+    public static function canAccess(): bool
+    {
+        if (class_exists(NavigationGate::class)
+            && ! NavigationGate::allows('l10n-ke')) {
+            return false;
+        }
+
+        return parent::canAccess();
+    }
 
     public static function form(Schema $schema): Schema
     {
