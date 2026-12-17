@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Vanadi\L10nKe\Vanadi;
 
-use Vanadi\Filament\Contracts\VanadiModule;
+use Vanadi\Account\Vanadi\AccountModule;
 use Vanadi\L10nKe\Filament\Resources\Branches\BranchResource;
 use Vanadi\L10nKe\L10nKePlugin;
 
-final class L10nKeModule implements VanadiModule
+/** @see AccountModule */
+final class L10nKeModule
 {
     public function id(): string
     {
@@ -20,16 +21,25 @@ final class L10nKeModule implements VanadiModule
         return 'Kenya Localization';
     }
 
+    /**
+     * @return list<string>
+     */
     public function dependsOn(): array
     {
         return ['account'];
     }
 
+    /**
+     * @return array<string, array<string, mixed>>
+     */
     public function panels(): array
     {
         return [];
     }
 
+    /**
+     * @return list<object>
+     */
     public function pluginsFor(string $panelId): array
     {
         if ($panelId !== 'accounting') {
@@ -39,6 +49,9 @@ final class L10nKeModule implements VanadiModule
         return [L10nKePlugin::make()];
     }
 
+    /**
+     * @return list<class-string>
+     */
     public function resources(): array
     {
         return [
