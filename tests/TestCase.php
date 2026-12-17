@@ -6,6 +6,7 @@ namespace Vanadi\L10nKe\Tests;
 
 use Orchestra\Testbench\TestCase as Orchestra;
 use Vanadi\Account\AccountServiceProvider;
+use Vanadi\Account\Charts\GenericChartTemplate;
 use Vanadi\L10nKe\L10nKeServiceProvider;
 
 abstract class TestCase extends Orchestra
@@ -36,7 +37,7 @@ abstract class TestCase extends Orchestra
         ]);
         // Prefer KE template; keep generic available from account config.
         $app['config']->set('vanadi-account.chart_templates', [
-            \Vanadi\Account\Charts\GenericChartTemplate::class,
+            GenericChartTemplate::class,
         ]);
     }
 }
