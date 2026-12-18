@@ -21,6 +21,21 @@ final class L10nKeModule
         return 'Kenya Localization';
     }
 
+    public function description(): string
+    {
+        return 'Kenya chart template, branches, and country-specific accounting defaults.';
+    }
+
+    public function icon(): string
+    {
+        return 'heroicon-o-map-pin';
+    }
+
+    public function color(): string
+    {
+        return '#0D9488';
+    }
+
     /**
      * @return list<string>
      */

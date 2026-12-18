@@ -12,6 +12,7 @@ it('exposes a stable filament plugin id', function (): void {
 
 it('registers branch resources on the filament panel', function (): void {
     $panel = Mockery::mock(Panel::class);
+    $panel->shouldReceive('navigationGroups')->once()->andReturnSelf();
     $panel->shouldReceive('resources')->once()->andReturnSelf();
 
     L10nKePlugin::make()->register($panel);
