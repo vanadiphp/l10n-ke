@@ -46,76 +46,35 @@ final class KeChartTemplate implements ChartTemplate
         $income = $this->account($company, '4000', 'Sales', AccountType::Income);
         $expense = $this->account($company, '5000', 'Cost of Sales', AccountType::Expense);
 
-        $group = TaxGroup::query()->create([
+        $group = TaxGroup::query()->firstOrCreate([
             'company_id' => $company->id,
             'name' => 'Kenya VAT',
         ]);
 
-        $this->tax($company, $group, 'Exempt (A)', '0', 'A', $vatOutput, $vatOutput);
-        $saleB = $this->tax($company, $group, 'VAT 16% (B)', '16', 'B', $vatOutput, $vatOutput);
-        $this->tax($company, $group, 'Zero-rated (C)', '0', 'C', $vatOutput, $vatOutput);
-        $this->tax($company, $group, 'Non-VAT (D)', '0', 'D', $vatOutput, $vatOutput);
-        $this->tax($company, $group, 'VAT 8% (E)', '8', 'E', $vatOutput, $vatOutput);
+        $this->tax($company, $group, 'Exempt (A)', '0', 'A', 'sale', $vatOutput);
+        $saleB = $this->tax($company, $group, 'VAT 16% (B)', '16', 'B', 'sale', $vatOutput);
+        $this->tax($company, $group, 'Zero-rated (C)', '0', 'C', 'sale', $vatOutput);
+        $this->tax($company, $group, 'Non-VAT (D)', '0', 'D', 'sale', $vatOutput);
+        $this->tax($company, $group, 'VAT 8% (E)', '8', 'E', 'sale', $vatOutput);
+        $purchaseB = $this->tax($company, $group, 'VAT 16% Input (B)', '16', 'B', 'purchase', $vatInput);
 
-        $purchaseB = Tax::query()->create([
-            'company_id' => $company->id,
-            'tax_group_id' => $group->id,
-            'name' => 'VAT 16% Input (B)',
-            'amount_type' => TaxAmountType::Percent,
-            'amount' => '16',
-            'price_include' => false,
-            'type_tax_use' => 'purchase',
-            'invoice_account_id' => $vatInput->id,
-            'refund_account_id' => $vatInput->id,
-            'external_code' => 'B',
-        ]);
+        $this->journal($company, 'INV', 'Customer Invoices', JournalType::Sale, 'INV/');
+        $this->journal($company, 'BILL', 'Vendor Bills', JournalType::Purchase, 'BILL/');
+        $this->journal($company, 'BNK', 'Bank', JournalType::Bank, 'BNK/', $bank);
+        $this->journal($company, 'CASH', 'Cash', JournalType::Cash, 'CASH/', $bank);
 
-        Journal::query()->create([
-            'company_id' => $company->id,
-            'code' => 'INV',
-            'name' => 'Customer Invoices',
-            'type' => JournalType::Sale,
-            'sequence_prefix' => 'INV/',
-            'sequence_next' => 1,
-        ]);
+        $hqBranch = (string) config('vanadi-l10n-ke.default_branch_id', '00');
 
-        Journal::query()->create([
-            'company_id' => $company->id,
-            'code' => 'BILL',
-            'name' => 'Vendor Bills',
-            'type' => JournalType::Purchase,
-            'sequence_prefix' => 'BILL/',
-            'sequence_next' => 1,
-        ]);
-
-        Journal::query()->create([
-            'company_id' => $company->id,
-            'code' => 'BNK',
-            'name' => 'Bank',
-            'type' => JournalType::Bank,
-            'default_account_id' => $bank->id,
-            'sequence_prefix' => 'BNK/',
-            'sequence_next' => 1,
-        ]);
-
-        Journal::query()->create([
-            'company_id' => $company->id,
-            'code' => 'CASH',
-            'name' => 'Cash',
-            'type' => JournalType::Cash,
-            'default_account_id' => $bank->id,
-            'sequence_prefix' => 'CASH/',
-            'sequence_next' => 1,
-        ]);
-
-        $hqBranch = config('vanadi-l10n-ke.default_branch_id', '00');
-
-        Branch::query()->create([
-            'company_id' => $company->id,
-            'name' => 'Head Office',
-            'etims_bhf_id' => $hqBranch,
-            'is_headquarters' => true,
-        ]);
+        Branch::query()->firstOrCreate(
+            [
+                'company_id' => $company->id,
+                'etims_bhf_id' => $hqBranch,
+            ],
+            [
+                'name' => 'Head Office',
+                'is_headquarters' => true,
+            ],
+        );
 
         $company->forceFill([
             'country_code' => 'KE',
@@ -138,13 +97,46 @@ final class KeChartTemplate implements ChartTemplate
         AccountType $type,
         bool $reconcile = false,
     ): Account {
-        return Account::query()->create([
-            'company_id' => $company->id,
-            'code' => $code,
-            'name' => $name,
-            'account_type' => $type,
-            'reconcile' => $reconcile,
-        ]);
+        return Account::query()->firstOrCreate(
+            [
+                'company_id' => $company->id,
+                'code' => $code,
+            ],
+            [
+                'name' => $name,
+                'account_type' => $type,
+                'reconcile' => $reconcile,
+            ],
+        );
+    }
+
+    private function journal(
+        Company $company,
+        string $code,
+        string $name,
+        JournalType $type,
+        string $prefix,
+        ?Account $defaultAccount = null,
+    ): Journal {
+        $journal = Journal::query()->firstOrCreate(
+            [
+                'company_id' => $company->id,
+                'code' => $code,
+            ],
+            [
+                'name' => $name,
+                'type' => $type,
+                'default_account_id' => $defaultAccount?->id,
+                'sequence_prefix' => $prefix,
+                'sequence_next' => 1,
+            ],
+        );
+
+        if ($defaultAccount !== null && $journal->default_account_id === null) {
+            $journal->forceFill(['default_account_id' => $defaultAccount->id])->save();
+        }
+
+        return $journal;
     }
 
     private function tax(
@@ -153,20 +145,24 @@ final class KeChartTemplate implements ChartTemplate
         string $name,
         string $rate,
         string $etimsCode,
-        Account $invoiceAccount,
-        Account $refundAccount,
+        string $use,
+        Account $account,
     ): Tax {
-        return Tax::query()->create([
-            'company_id' => $company->id,
-            'tax_group_id' => $group->id,
-            'name' => $name,
-            'amount_type' => TaxAmountType::Percent,
-            'amount' => $rate,
-            'price_include' => false,
-            'type_tax_use' => 'sale',
-            'invoice_account_id' => $invoiceAccount->id,
-            'refund_account_id' => $refundAccount->id,
-            'external_code' => $etimsCode,
-        ]);
+        return Tax::query()->firstOrCreate(
+            [
+                'company_id' => $company->id,
+                'name' => $name,
+                'type_tax_use' => $use,
+            ],
+            [
+                'tax_group_id' => $group->id,
+                'amount_type' => TaxAmountType::Percent,
+                'amount' => $rate,
+                'price_include' => false,
+                'invoice_account_id' => $account->id,
+                'refund_account_id' => $account->id,
+                'external_code' => $etimsCode,
+            ],
+        );
     }
 }
