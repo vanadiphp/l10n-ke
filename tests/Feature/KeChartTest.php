@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Vanadi\Account\Models\Account;
 use Vanadi\Account\Models\Company;
+use Vanadi\Account\Models\Journal;
 use Vanadi\Account\Models\Partner;
 use Vanadi\Account\Models\Product;
 use Vanadi\Account\Models\Tax;
@@ -39,6 +41,22 @@ it('installs kenya chart with VAT A–E and headquarters branch', function (): v
     $hq = Branch::query()->where('company_id', $company->id)->where('is_headquarters', true)->first();
     expect($hq)->not->toBeNull()
         ->and($hq->etims_bhf_id)->toBe('00');
+});
+
+it('reinstalls the kenya chart without duplicating accounts, taxes, or the headquarters branch', function (): void {
+    $company = Company::query()->create([
+        'name' => 'Nairobi Traders',
+        'currency' => 'KES',
+    ]);
+
+    app(ChartInstaller::class)->install($company, 'ke');
+    app(ChartInstaller::class)->install($company->fresh(), 'ke');
+
+    expect(Account::query()->where('company_id', $company->id)->count())->toBe(7)
+        ->and(Journal::query()->where('company_id', $company->id)->count())->toBe(4)
+        ->and(Tax::query()->where('company_id', $company->id)->count())->toBe(6)
+        ->and(Branch::query()->where('company_id', $company->id)->count())->toBe(1)
+        ->and($company->fresh()->chart_template)->toBe('ke');
 });
 
 it('posts a KES invoice using VAT B (16%) from the kenya chart', function (): void {
